@@ -2491,17 +2491,56 @@
         }
 
         function obtenirToutesLesPauses() {
-            const pauses = [];
+            // Regroupe les anciennes et nouvelles clés sous une clé canonique
+            // afin qu'une même recette/variante n'apparaisse jamais deux fois.
+            const pausesParCle = new Map();
+            const cles = [];
             for (let i = 0; i < localStorage.length; i++) {
                 const cle = localStorage.key(i);
-                if (!cle || !cle.startsWith('recetteEnPause_')) continue;
+                if (cle && cle.startsWith('recetteEnPause_')) cles.push(cle);
+            }
+
+            cles.forEach(cle => {
                 try {
                     const data = JSON.parse(localStorage.getItem(cle));
-                    if (data && data.id) pauses.push({ ...data, clePause: cle });
+                    if (!data || !data.id) return;
+                    const cleCanonique = cleSauvegardePause(data.id, data.varianteId || null);
+                    const candidate = { ...data, clePause: cleCanonique };
+                    const existante = pausesParCle.get(cleCanonique);
+                    const candidateEstPlusRecente = !existante || (candidate.timestampMs || 0) > (existante.data.timestampMs || 0);
+                    const candidateEstCleCanonique = cle === cleCanonique;
+                    const existanteEstCleCanonique = existante?.source === cleCanonique;
+                    if (candidateEstPlusRecente || (candidateEstPlusRecente === false && (candidate.timestampMs || 0) === (existante?.data.timestampMs || 0) && candidateEstCleCanonique && !existanteEstCleCanonique)) {
+                        pausesParCle.set(cleCanonique, { data: candidate, source: cle });
+                    }
                 } catch (erreur) {
                     console.warn('Une sauvegarde de pause illisible a été ignorée.', cle);
                 }
-            }
+            });
+
+            const pauses = [];
+            pausesParCle.forEach((entree, cleCanonique) => {
+                const sauvegarde = { ...entree.data, clePause: cleCanonique };
+                try {
+                    // Migre une ancienne clé vers le format actuel et élimine les doublons.
+                    if (entree.source !== cleCanonique || !localStorage.getItem(cleCanonique)) {
+                        localStorage.setItem(cleCanonique, JSON.stringify(sauvegarde));
+                    }
+                    cles.forEach(cle => {
+                        if (cle !== cleCanonique) {
+                            try {
+                                const autre = JSON.parse(localStorage.getItem(cle));
+                                if (autre && autre.id === sauvegarde.id && (autre.varianteId || null) === (sauvegarde.varianteId || null)) {
+                                    localStorage.removeItem(cle);
+                                }
+                            } catch (_) { /* Une clé illisible sera ignorée. */ }
+                        }
+                    });
+                } catch (erreur) {
+                    console.warn('La migration d’une sauvegarde de pause a échoué.', cleCanonique, erreur);
+                }
+                pauses.push(sauvegarde);
+            });
             return pauses.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
         }
 
@@ -2527,7 +2566,20 @@
             if (!data) return;
             const cle = data.clePause || cleSauvegardePause(data.id, data.varianteId || null);
             localStorage.removeItem(cle);
-            // Si elle provient d'une ancienne version, supprimer aussi son ancienne clé.
+            // Supprime également toute ancienne clé de la même recette/variante.
+            const anciennesCles = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const autreCle = localStorage.key(i);
+                if (autreCle && autreCle.startsWith('recetteEnPause_')) anciennesCles.push(autreCle);
+            }
+            anciennesCles.forEach(autreCle => {
+                try {
+                    const autre = JSON.parse(localStorage.getItem(autreCle));
+                    if (autre && autre.id === data.id && (autre.varianteId || null) === (data.varianteId || null)) {
+                        localStorage.removeItem(autreCle);
+                    }
+                } catch (_) { /* Ignore les sauvegardes illisibles. */ }
+            });
             if (data.varianteId == null) localStorage.removeItem('recetteEnPause_' + data.id);
             const restantes = obtenirToutesLesPauses();
             if (restantes.length) localStorage.setItem('derniereRecetteEnPause', JSON.stringify(restantes[0]));
