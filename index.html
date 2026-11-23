@@ -163,8 +163,12 @@
             border: 1px solid #333333;
             border-radius: 16px;
             padding: 12px 16px;
-            align-items: center;
-            justify-content: space-between;
+            align-items: stretch;
+            justify-content: flex-start;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 45vh;
+            overflow-y: auto;
             box-shadow: 0 6px 20px rgba(0,0,0,0.4);
             z-index: 1500;
         }
@@ -1280,15 +1284,8 @@
     </div>
 
     <!-- BANNIÈRE FLOTTANTE EN BAS DE L'ACCUEIL (AU-DESSUS DE LA BARRE D'ÉTAT) -->
-    <div id="bannierePause">
-        <div>
-            <div style="font-size: 0.7rem; color: var(--accent-color); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;">Recette en pause</div>
-            <div id="texteBannierePause" style="font-size: 0.9rem; font-weight: 600; margin-top: 2px;"></div>
-        </div>
-        <div style="display: flex; gap: 8px; align-items: center;">
-            <button class="primary-btn" style="padding: 6px 14px; font-size: 0.85rem;" onclick="reprendreRecetteEnPause()">Reprendre</button>
-            <button style="background: none; border: none; color: var(--text-muted); font-size: 1.2rem; cursor: pointer; padding: 4px;" onclick="effacerRecetteEnPause()" title="Fermer">✕</button>
-        </div>
+    <div id="bannierePause" aria-live="polite">
+        <div id="listeRecettesEnPause" style="width:100%;"></div>
     </div>
 
     <!-- POPUP DE SÉLECTION INITIALE (+) -->
@@ -2489,6 +2486,55 @@
             return echapper(texte);
         }
 
+        function cleSauvegardePause(idRecette, varianteId = null) {
+            return 'recetteEnPause_' + idRecette + '_' + (varianteId || 'original');
+        }
+
+        function obtenirToutesLesPauses() {
+            const pauses = [];
+            for (let i = 0; i < localStorage.length; i++) {
+                const cle = localStorage.key(i);
+                if (!cle || !cle.startsWith('recetteEnPause_')) continue;
+                try {
+                    const data = JSON.parse(localStorage.getItem(cle));
+                    if (data && data.id) pauses.push({ ...data, clePause: cle });
+                } catch (erreur) {
+                    console.warn('Une sauvegarde de pause illisible a été ignorée.', cle);
+                }
+            }
+            return pauses.sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+        }
+
+        function trouverPause(idRecette, varianteId = null) {
+            const cle = cleSauvegardePause(idRecette, varianteId);
+            let json = localStorage.getItem(cle);
+            // Compatibilité avec les sauvegardes créées par les versions précédentes.
+            if (!json && !varianteId) json = localStorage.getItem('recetteEnPause_' + idRecette);
+            if (!json) return null;
+            try { return JSON.parse(json); } catch (erreur) { return null; }
+        }
+
+        function enregistrerPause(data) {
+            const cle = cleSauvegardePause(data.id, data.varianteId || null);
+            const sauvegarde = { ...data, clePause: cle, timestampMs: Date.now() };
+            localStorage.setItem(cle, JSON.stringify(sauvegarde));
+            // Ancien pointeur conservé temporairement pour compatibilité avec d'autres éléments.
+            localStorage.setItem('derniereRecetteEnPause', JSON.stringify(sauvegarde));
+            verifierRecetteEnPause();
+        }
+
+        function supprimerPause(data) {
+            if (!data) return;
+            const cle = data.clePause || cleSauvegardePause(data.id, data.varianteId || null);
+            localStorage.removeItem(cle);
+            // Si elle provient d'une ancienne version, supprimer aussi son ancienne clé.
+            if (data.varianteId == null) localStorage.removeItem('recetteEnPause_' + data.id);
+            const restantes = obtenirToutesLesPauses();
+            if (restantes.length) localStorage.setItem('derniereRecetteEnPause', JSON.stringify(restantes[0]));
+            else localStorage.removeItem('derniereRecetteEnPause');
+            verifierRecetteEnPause();
+        }
+
         function afficherDetailRecette(recipe, variantId = null) {
             recetteParenteAffichee = recipe;
             varianteSelectionneeId = variantId;
@@ -2498,40 +2544,21 @@
             etapeCuisineActuelle = 0;
             construireContenuDetailRecette();
 
-            const pausedJSON = localStorage.getItem('recetteEnPause_' + recipe.id);
-            if (pausedJSON) {
-                const pausedData = JSON.parse(pausedJSON);
+            const pausedData = trouverPause(recipe.id, variantId);
+            if (pausedData) {
                 portionsActuelles = pausedData.portions || portionsActuelles;
                 etapeCuisineActuelle = Number.isInteger(pausedData.etapeCuisine) ? pausedData.etapeCuisine : 0;
                 construireContenuDetailRecette();
-
                 if (pausedData.checkedIngredients) {
                     const ingLis = document.querySelectorAll('.recipe-detail-ingredients li');
-                    pausedData.checkedIngredients.forEach(idx => {
-                        if (ingLis[idx]) ingLis[idx].classList.add('checked');
-                    });
+                    pausedData.checkedIngredients.forEach(idx => { if (ingLis[idx]) ingLis[idx].classList.add('checked'); });
                 }
                 if (pausedData.checkedSteps) {
                     const stepCards = document.querySelectorAll('.recipe-detail-step-card');
-                    pausedData.checkedSteps.forEach(idx => {
-                        if (stepCards[idx]) stepCards[idx].classList.add('checked');
-                    });
+                    pausedData.checkedSteps.forEach(idx => { if (stepCards[idx]) stepCards[idx].classList.add('checked'); });
                 }
-
-                // La recette est maintenant reprise : conserver l'état dans l'écran,
-                // mais retirer la sauvegarde de pause pour qu'une fermeture sans pause
-                // réinitialise les portions à la prochaine ouverture.
-                localStorage.removeItem('recetteEnPause_' + recipe.id);
-                const dernierePause = localStorage.getItem('derniereRecetteEnPause');
-                if (dernierePause) {
-                    try {
-                        if (JSON.parse(dernierePause).id === recipe.id) {
-                            localStorage.removeItem('derniereRecetteEnPause');
-                        }
-                    } catch (erreur) {
-                        localStorage.removeItem('derniereRecetteEnPause');
-                    }
-                }
+                // La sauvegarde reste présente tant que la recette n'est pas explicitement terminée
+                // ou retirée de la liste des recettes en pause.
             }
 
             afficherUnitesMetriques = false;
@@ -2540,34 +2567,34 @@
             verifierRecetteEnPause();
         }
 
-        function pauserRecetteActuelle() {
-            if (!recetteActiveEnCours) return;
-
+        function capturerProgressionActuelle(modeCuisine = pauseDepuisModeCuisine) {
+            if (!recetteActiveEnCours) return null;
             const checkedIngredients = [];
             document.querySelectorAll('.recipe-detail-ingredients li').forEach((li, idx) => {
                 if (li.classList.contains('checked')) checkedIngredients.push(idx);
             });
-
             const checkedSteps = [];
             document.querySelectorAll('.recipe-detail-step-card').forEach((card, idx) => {
                 if (card.classList.contains('checked')) checkedSteps.push(idx);
             });
-
-            const pausedData = {
+            return {
                 id: recetteParenteAffichee ? recetteParenteAffichee.id : recetteActiveEnCours.id,
-                varianteId: varianteSelectionneeId,
+                varianteId: varianteSelectionneeId || null,
                 nom: recetteActiveEnCours.nom,
                 portions: portionsActuelles,
-                checkedIngredients: checkedIngredients,
-                checkedSteps: checkedSteps,
+                checkedIngredients,
+                checkedSteps,
                 etapeCuisine: etapeCuisineActuelle,
-                modeCuisine: pauseDepuisModeCuisine,
-                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                modeCuisine: Boolean(modeCuisine),
+                timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+                timestampMs: Date.now()
             };
+        }
 
-            localStorage.setItem('recetteEnPause_' + recetteActiveEnCours.id, JSON.stringify(pausedData));
-            localStorage.setItem('derniereRecetteEnPause', JSON.stringify(pausedData));
-
+        function pauserRecetteActuelle() {
+            const pausedData = capturerProgressionActuelle(pauseDepuisModeCuisine);
+            if (!pausedData) return;
+            enregistrerPause(pausedData);
             fermetureDetailPourPause = true;
             fermerDetailRecette();
             fermetureDetailPourPause = false;
@@ -2576,56 +2603,100 @@
         }
 
         function verifierRecetteEnPause() {
-            const pausedJSON = localStorage.getItem('derniereRecetteEnPause');
             const banniere = document.getElementById('bannierePause');
-            const texte = document.getElementById('texteBannierePause');
+            const liste = document.getElementById('listeRecettesEnPause');
             const detailOuvert = document.getElementById('recipeDetailModal')?.classList.contains('active');
-            if (pausedJSON && banniere && texte && !detailOuvert) {
-                try {
-                    const data = JSON.parse(pausedJSON);
-                    texte.textContent = `${data.nom} (${data.timestamp || ''})`;
-                    banniere.style.display = 'flex';
-                } catch (erreur) {
-                    banniere.style.display = 'none';
-                }
-            } else if (banniere) {
+            if (!banniere || !liste) return;
+            const pauses = obtenirToutesLesPauses();
+            liste.innerHTML = '';
+            if (!pauses.length || detailOuvert) {
                 banniere.style.display = 'none';
+                return;
+            }
+            const titre = document.createElement('div');
+            titre.textContent = pauses.length > 1 ? 'Recettes en pause' : 'Recette en pause';
+            titre.style.cssText = 'font-size:0.7rem;color:var(--accent-color);font-weight:700;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;';
+            liste.appendChild(titre);
+            pauses.forEach(data => {
+                const ligne = document.createElement('div');
+                ligne.style.cssText = 'display:flex;gap:8px;align-items:center;justify-content:space-between;padding:6px 0;border-top:1px solid rgba(128,128,128,.25);';
+                const nom = document.createElement('div');
+                nom.textContent = `${data.nom || 'Recette'}${data.timestamp ? ' (' + data.timestamp + ')' : ''}`;
+                nom.style.cssText = 'font-size:0.9rem;font-weight:600;min-width:0;overflow-wrap:anywhere;';
+                const actions = document.createElement('div');
+                actions.style.cssText = 'display:flex;gap:6px;align-items:center;flex-shrink:0;';
+                const reprendre = document.createElement('button');
+                reprendre.className = 'primary-btn';
+                reprendre.textContent = 'Reprendre';
+                reprendre.style.cssText = 'padding:6px 12px;font-size:0.85rem;';
+                reprendre.addEventListener('click', () => reprendreRecetteEnPause(data.clePause));
+                const retirer = document.createElement('button');
+                retirer.type = 'button';
+                retirer.textContent = 'Retirer';
+                retirer.title = 'Retirer de mes recettes en pause';
+                retirer.style.cssText = 'background:none;border:1px solid var(--border-color);border-radius:8px;color:var(--text-muted);font-size:0.78rem;cursor:pointer;padding:6px 8px;';
+                retirer.addEventListener('click', () => effacerRecetteEnPause(data.clePause));
+                actions.append(reprendre, retirer);
+                ligne.append(nom, actions);
+                liste.appendChild(ligne);
+            });
+            banniere.style.display = 'flex';
+        }
+
+        function retrouverRecetteParId(id) {
+            for (const cat in database.incontournables) {
+                const r = database.incontournables[cat].find(item => item.id === id);
+                if (r) return r;
+            }
+            for (const prof in database.famille) {
+                const r = database.famille[prof].find(item => item.id === id);
+                if (r) return r;
+            }
+            return null;
+        }
+
+        function reprendreRecetteEnPause(clePause = null) {
+            const pauses = obtenirToutesLesPauses();
+            const data = clePause ? pauses.find(p => p.clePause === clePause) : pauses[0];
+            if (!data) return;
+            const recetteTrouvee = retrouverRecetteParId(data.id);
+            if (recetteTrouvee) {
+                afficherDetailRecette(recetteTrouvee, data.varianteId || null);
+                if (data.modeCuisine) ouvrirModeCuisine();
+            } else {
+                effacerRecetteEnPause(data.clePause);
             }
         }
 
-        function reprendreRecetteEnPause() {
-            const pausedJSON = localStorage.getItem('derniereRecetteEnPause');
-            if (pausedJSON) {
-                const data = JSON.parse(pausedJSON);
-                let recetteTrouvee = null;
-                for (const cat in database.incontournables) {
-                    const r = database.incontournables[cat].find(item => item.id === data.id);
-                    if (r) { recetteTrouvee = r; break; }
-                }
-                if (!recetteTrouvee) {
-                    for (const prof in database.famille) {
-                        const r = database.famille[prof].find(item => item.id === data.id);
-                        if (r) { recetteTrouvee = r; break; }
-                    }
-                }
-                if (recetteTrouvee) {
-                    afficherDetailRecette(recetteTrouvee, data.varianteId || null);
-                    if (data.modeCuisine) ouvrirModeCuisine();
-                } else {
-                    effacerRecetteEnPause();
-                }
-            }
+        function effacerRecetteEnPause(clePause = null) {
+            const pauses = obtenirToutesLesPauses();
+            const data = clePause ? pauses.find(p => p.clePause === clePause) : pauses[0];
+            if (!data) return;
+            if (!confirm('Retirer cette progression de mes recettes en pause ? La recette elle-même ne sera pas supprimée.')) return;
+            supprimerPause(data);
         }
 
-        function effacerRecetteEnPause() {
-            const pausedJSON = localStorage.getItem('derniereRecetteEnPause');
-            if (pausedJSON) {
-                const data = JSON.parse(pausedJSON);
-                localStorage.removeItem('recetteEnPause_' + data.id);
-                localStorage.removeItem('derniereRecetteEnPause');
+        function terminerRecetteCuisine() {
+            if (recetteParenteAffichee) {
+                const pause = trouverPause(recetteParenteAffichee.id, varianteSelectionneeId);
+                if (pause) supprimerPause({ ...pause, clePause: pause.clePause || cleSauvegardePause(recetteParenteAffichee.id, varianteSelectionneeId) });
             }
+            fermerModeCuisine();
             verifierRecetteEnPause();
         }
+
+        // Si le navigateur actualise ou ferme l'onglet pendant le mode cuisine,
+        // conserver la progression afin qu'elle puisse être reprise ensuite.
+        window.addEventListener('pagehide', () => {
+            const modeActif = document.getElementById('cookingModeModal')?.classList.contains('active');
+            if (modeActif && recetteActiveEnCours) {
+                const data = capturerProgressionActuelle(true);
+                if (data) {
+                    try { localStorage.setItem(cleSauvegardePause(data.id, data.varianteId), JSON.stringify({ ...data, clePause: cleSauvegardePause(data.id, data.varianteId), timestampMs: Date.now() })); }
+                    catch (erreur) { console.warn('La progression de cuisine n’a pas pu être sauvegardée avant la fermeture.', erreur); }
+                }
+            }
+        });
 
         function construireContenuDetailRecette() {
             const recipe = recetteActiveEnCours;
@@ -2813,7 +2884,7 @@
             precedent.disabled = etapeCuisineActuelle === 0;
             suivant.textContent = etapeCuisineActuelle === total - 1 ? 'Terminer' : 'Suivant';
             suivant.onclick = etapeCuisineActuelle === total - 1
-                ? fermerModeCuisine
+                ? terminerRecetteCuisine
                 : () => changerEtapeCuisine(1);
 
             const liste = document.getElementById('cookingModeIngredientsList');
@@ -2967,23 +3038,7 @@
         }
 
         function fermerDetailRecette() {
-            // Une fermeture normale signifie que la recette n’est plus en pause.
-            // Seule la fermeture automatique déclenchée par le bouton « Mettre en pause »
-            // conserve les données de reprise.
-            if (!fermetureDetailPourPause && recetteParenteAffichee) {
-                const idRecette = recetteParenteAffichee.id;
-                localStorage.removeItem('recetteEnPause_' + idRecette);
-                const dernierePause = localStorage.getItem('derniereRecetteEnPause');
-                if (dernierePause) {
-                    try {
-                        if (JSON.parse(dernierePause).id === idRecette) {
-                            localStorage.removeItem('derniereRecetteEnPause');
-                        }
-                    } catch (erreur) {
-                        localStorage.removeItem('derniereRecetteEnPause');
-                    }
-                }
-            }
+            // Le bouton X ferme uniquement la fiche : une progression en pause est conservée.
             document.getElementById('cookingModeModal')?.classList.remove('active');
             document.getElementById('recipeDetailModal').classList.remove('active');
             libererVerrouEcran();
