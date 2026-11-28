@@ -1265,8 +1265,55 @@
         .export-profile-choice{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:13px 14px;margin:7px 0;border:1px solid var(--border-color);border-radius:10px;background:var(--card-bg);color:var(--text-main);text-align:left;cursor:pointer;font:inherit}
         .export-profile-choice:hover{border-color:var(--accent-color);background:color-mix(in srgb,var(--accent-color) 7%,var(--card-bg))}
         .export-profile-choice small{color:var(--text-muted);white-space:nowrap}
+        .export-version-list{display:grid;gap:7px;margin:12px 0;max-height:52vh;overflow:auto}
+        .export-version-choice{display:flex;align-items:flex-start;gap:10px;padding:11px 12px;border:1px solid var(--border-color);border-radius:10px;background:var(--bg-color);color:var(--text-main);font-size:.9rem;line-height:1.35;cursor:pointer}
+        .export-version-choice input{width:18px;height:18px;flex:0 0 18px;margin-top:1px;accent-color:var(--accent-color)}
+        .export-selection-heading h3{font-size:1rem;margin:12px 0 5px}
+        .export-selection-heading p{margin-bottom:8px}
+        .export-profile-actions{display:flex;gap:8px;align-items:center}
+        .export-profile-actions button{flex:1;width:auto;margin-top:0}
         .export-profile-actions{display:flex;justify-content:flex-end;margin-top:14px}
 
+
+        /* Adaptation compacte du mode paysage sur téléphone uniquement. */
+        @media screen and (orientation: landscape) and (max-height: 520px) and (max-width: 950px) {
+            body { padding: 6px 12px 58px; }
+            header { margin: 5px 0 7px; }
+            .header-logo-img { width: 26px; height: 26px; }
+            .header-btn { width: 36px; height: 36px; }
+            .search-container { margin-bottom: 7px; }
+            .fullscreen-modal { padding: 4px 12px 5px; }
+            .fullscreen-header { padding: 5px 0; margin-bottom: 7px; }
+            .fullscreen-header h3 { font-size: 1rem; }
+            .fullscreen-body { padding-bottom: 12px; }
+            .recipe-detail-img-container { height: clamp(105px, 30vh, 155px); }
+            .recipe-detail-overlay { padding: 9px 12px 7px; }
+            .recipe-detail-title-overlay { font-size: 1rem; margin-bottom: 2px; }
+            .recipe-detail-sub-info { font-size: .72rem; }
+            .recipe-detail-infos { padding: 7px; margin-bottom: 8px; gap: 6px; }
+            .recipe-detail-infos-top { font-size: .75rem; padding-bottom: 6px; }
+            .recipe-detail-infos-top span { font-size: .66rem; }
+            .recipe-detail-section-title { font-size: .95rem; margin: 8px 0 5px; }
+            .recipe-detail-ingredients li, .recipe-detail-step-text { font-size: .82rem; line-height: 1.3; }
+            .recipe-detail-step-card { padding: 7px 9px; margin-bottom: 6px; }
+            .recipe-bottom-nav { bottom: 4px; left: 8px; right: 8px; padding: 4px 0; border-radius: 11px; }
+            .recipe-nav-item { min-height: 32px; }
+            .recipe-nav-item svg { width: 18px; height: 18px; }
+            .cooking-mode-modal { padding: 3px 14px; }
+            .cooking-mode-header { padding: 4px 0; }
+            .cooking-mode-header h2 { font-size: .95rem; }
+            .cooking-mode-progress { margin: 6px 0; }
+            .cooking-mode-progress-label { font-size: .72rem; margin-bottom: 4px; }
+            .cooking-mode-step { padding: 6px 3px; }
+            .cooking-mode-step-number { font-size: .75rem; margin-bottom: 5px; }
+            .cooking-mode-step-text { font-size: clamp(.95rem, 2.8vw, 1.25rem); line-height: 1.3; }
+            .cooking-mode-ingredients { margin: 4px 0 6px; }
+            .cooking-mode-ingredients summary { padding: 7px 10px; font-size: .78rem; }
+            .cooking-mode-ingredients ul { padding: 0 10px 6px; }
+            .cooking-mode-ingredients li { padding: 4px 0; font-size: .76rem; }
+            .cooking-mode-footer { padding: 5px 0; gap: 7px; }
+            .cooking-mode-footer button { min-height: 36px; padding: 6px 10px; font-size: .82rem; }
+        }
     </style>
     <link rel="apple-touch-icon" href="icone_app_cuisine4.png">
 </head>
@@ -1366,21 +1413,6 @@
             <div style="display: flex; gap: 10px;">
                 <button class="primary-btn" style="background-color: var(--border-color); color: var(--text-main);" onclick="confirmerSuppressionRecette(false)">Non</button>
                 <button class="primary-btn" style="background-color: #e74c3c; color: white;" onclick="confirmerSuppressionRecette(true)">Oui</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- POP-UP TAILLE POLICE -->
-    <div class="popup-modal" id="fontModal">
-        <div class="popup-content" style="text-align: center;">
-            <div class="popup-header">
-                <h3>Taille de la police</h3>
-                <button class="popup-close-btn" onclick="fermerModalPolice()">&times;</button>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                <button class="primary-btn" style="background-color: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color);" onclick="changerTaillePolice('normal')">Normal</button>
-                <button class="primary-btn" style="background-color: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color);" onclick="changerTaillePolice('moyen')">Moyen</button>
-                <button class="primary-btn" style="background-color: var(--card-bg); color: var(--text-main); border: 1px solid var(--border-color);" onclick="changerTaillePolice('grand')">Grand</button>
             </div>
         </div>
     </div>
@@ -1604,17 +1636,14 @@
             <button class="recipe-nav-item" onclick="quitterRecetteVersAccueil()" title="Accueil" aria-label="Accueil">
                 <svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"></path><path d="M5.5 9.5V21h13V9.5"></path><path d="M9 21v-7h6v7"></path></svg>
             </button>
-            <button class="recipe-nav-item" onclick="ouvrirModeCuisine()" title="Mode cuisine" aria-label="Mode cuisine">
-                <svg viewBox="0 0 24 24"><path d="M6 3v7"></path><path d="M3 3v4a3 3 0 0 0 6 0V3"></path><path d="M6 10v11"></path><path d="M17 3c-2 2-3 4-3 7v2h4V3z"></path><path d="M16 12v9"></path></svg>
+            <button class="recipe-nav-item" onclick="ouvrirModeCuisine()" title="Mode cuisine" aria-label="Démarrer le mode cuisine">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke="none"></path></svg>
             </button>
             <button class="recipe-nav-item" onclick="actionModifierRecette()" title="Modifier">
                 <svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
             </button>
             <button class="recipe-nav-item" onclick="actionPartagerRecette()" title="Partager">
                 <svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"></line><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"></line></svg>
-            </button>
-            <button class="recipe-nav-item" onclick="ouvrirModalPolice()" title="Police">
-                <svg viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"></polyline><line x1="9" y1="20" x2="15" y2="20"></line><line x1="12" y1="4" x2="12" y2="20"></line></svg>
             </button>
             <button class="recipe-nav-item danger" onclick="actionSupprimerRecette()" title="Supprimer">
                 <svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
@@ -1705,6 +1734,16 @@
                 </div>
             </section>
             <section class="appearance-section">
+                <h4>Taille du texte</h4>
+                <p class="appearance-hint">Choisis la taille de texte qui te convient.</p>
+                <div class="font-size-choice-grid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;">
+                    <button type="button" class="mode-choice" data-font-choice="petit" onclick="changerTaillePolice('petit')">Petit</button>
+                    <button type="button" class="mode-choice" data-font-choice="normal" onclick="changerTaillePolice('normal')">Normal</button>
+                    <button type="button" class="mode-choice" data-font-choice="grand" onclick="changerTaillePolice('grand')">Grand</button>
+                    <button type="button" class="mode-choice" data-font-choice="tres-grand" onclick="changerTaillePolice('tres-grand')">Très grand</button>
+                </div>
+            </section>
+            <section class="appearance-section">
                 <h4>Mode d’affichage</h4>
                 <p class="appearance-hint">Choisis l’affichage le plus confortable pour toi.</p>
                 <div class="mode-choice-row">
@@ -1779,7 +1818,7 @@
     <div class="export-profile-overlay" id="exportProfileModal" role="dialog" aria-modal="true" aria-labelledby="exportProfileTitle" onclick="if(event.target===this) fermerSelectionExportation()">
         <div class="export-profile-dialog">
             <h2 id="exportProfileTitle">Exporter un recueil</h2>
-            <p>Choisis le profil. Toutes ses recettes seront rassemblées dans un seul document, avec leurs variantes à la suite de chaque recette originale.</p>
+            <p>Choisis un profil, puis sélectionne précisément les recettes originales et les variantes à inclure dans le PDF.</p>
             <div id="exportProfileChoices"></div>
             <div class="export-profile-actions"><button class="secondary-btn" type="button" onclick="fermerSelectionExportation()">Annuler</button></div>
         </div>
@@ -3151,23 +3190,21 @@
             verifierRecetteEnPause();
         }
 
-        function ouvrirModalPolice() {
-            document.getElementById('fontModal').classList.add('active');
-        }
-
-        function fermerModalPolice() {
-            document.getElementById('fontModal').classList.remove('active');
+        function actualiserSelectionTaillePolice() {
+            const tailleActuelle = document.documentElement.dataset.tailleTexte || 'normal';
+            document.querySelectorAll('[data-font-choice]').forEach(bouton => {
+                const actif = bouton.dataset.fontChoice === tailleActuelle;
+                bouton.classList.toggle('active', actif);
+                bouton.setAttribute('aria-pressed', actif ? 'true' : 'false');
+            });
         }
 
         function changerTaillePolice(taille) {
-            if (taille === 'normal') {
-                document.documentElement.style.fontSize = '16px';
-            } else if (taille === 'moyen') {
-                document.documentElement.style.fontSize = '19px';
-            } else if (taille === 'grand') {
-                document.documentElement.style.fontSize = '22px';
-            }
-            fermerModalPolice();
+            const tailles = { petit: '14px', normal: '16px', grand: '19px', 'tres-grand': '22px' };
+            if (!Object.prototype.hasOwnProperty.call(tailles, taille)) return;
+            document.documentElement.style.setProperty('--base-font-size', tailles[taille]);
+            document.documentElement.dataset.tailleTexte = taille;
+            actualiserSelectionTaillePolice();
         }
 
         function actionModifierRecette() {
@@ -3604,6 +3641,7 @@
             fermerParametres();
             document.getElementById('colorModal').classList.add('active');
             actualiserSelectionApparence();
+            actualiserSelectionTaillePolice();
         }
         function ouvrirAdministration() {
             fermerParametres();
@@ -4359,21 +4397,55 @@
             return String(valeur ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         }
 
+        let profilEnSelectionExportation = null;
+        let versionsDisponiblesExportation = [];
+
         function exporterRecueilProfil(profil) {
             const recettes = Array.isArray(database.famille?.[profil]) ? database.famille[profil] : [];
-            const versions = [];
+            versionsDisponiblesExportation = [];
             recettes.forEach(recette => {
-                versions.push({ recette: { ...recette, _profilImpression: profil }, nomVersion: 'Originale', profil });
+                versionsDisponiblesExportation.push({
+                    recette: { ...recette, _profilImpression: profil },
+                    nomVersion: 'Recette originale', profil, typeVersion: 'originale'
+                });
                 (recette.variantes || []).filter(v => v.statut !== 'INACTIVE').forEach(variante => {
                     const recetteVariante = { ...recette, ...variante, id: recette.id, nom: recette.nom, _variantId: variante.id, _profilImpression: variante.profil || profil };
-                    versions.push({ recette: recetteVariante, nomVersion: variante.nomVersion || 'Variante', profil: variante.profil || profil });
+                    versionsDisponiblesExportation.push({
+                        recette: recetteVariante, nomVersion: variante.nomVersion || 'Variante',
+                        profil: variante.profil || profil, typeVersion: 'variante'
+                    });
                 });
             });
-            fermerSelectionExportation();
-            if (!versions.length) {
-                alert(`Le profil « ${profil} » ne contient aucune recette à exporter.`);
+            profilEnSelectionExportation = profil;
+            const conteneur = document.getElementById('exportProfileChoices');
+            if (!versionsDisponiblesExportation.length) {
+                conteneur.innerHTML = `<div class="search-empty">Le profil « ${echapperTexteHTML(profil)} » ne contient aucune recette à exporter.</div>`;
                 return;
             }
+            const lignes = versionsDisponiblesExportation.map((element, index) => {
+                const nomRecette = echapperTexteHTML(element.recette.nom || 'Recette sans titre');
+                const detail = element.typeVersion === 'originale'
+                    ? `Recette originale — ${nomRecette}`
+                    : `Variante « ${echapperTexteHTML(element.nomVersion)} » — ${nomRecette}`;
+                return `<label class="export-version-choice"><input type="checkbox" class="export-version-checkbox" value="${index}"><span>${detail}</span></label>`;
+            }).join('');
+            conteneur.innerHTML = `<div class="export-selection-heading"><button type="button" class="secondary-btn" onclick="retourChoixProfilsExportation()">← Profils</button><h3>${echapperTexteHTML(profil)} — choisir les versions</h3><p>Coche uniquement les recettes et variantes à inclure dans le PDF. Rien n’est sélectionné automatiquement.</p></div><div class="export-version-list">${lignes}</div><div class="export-profile-actions"><button type="button" class="secondary-btn" onclick="fermerSelectionExportation()">Annuler</button><button type="button" class="primary-btn" onclick="confirmerSelectionVersionsExportation()">Créer le PDF</button></div>`;
+        }
+
+        function retourChoixProfilsExportation() {
+            profilEnSelectionExportation = null;
+            ouvrirSelectionExportation();
+        }
+
+        function confirmerSelectionVersionsExportation() {
+            const coches = Array.from(document.querySelectorAll('.export-version-checkbox:checked'));
+            const versions = coches.map(c => versionsDisponiblesExportation[Number(c.value)]).filter(Boolean);
+            if (!versions.length) {
+                alert('Sélectionne au moins une recette ou une variante à exporter.');
+                return;
+            }
+            const profil = profilEnSelectionExportation || 'Recettes';
+            fermerSelectionExportation();
             ouvrirDocumentImpression(versions, `Recettes — ${profil}`);
         }
 
@@ -4385,7 +4457,7 @@
                 ? (parent.variantes || []).find(v => v.id === recetteActiveEnCours._variantId)
                 : null;
             const profil = variante?.profil || parent.membre || recetteActiveEnCours.membre || '';
-            ouvrirDocumentImpression([{ recette: { ...recetteActiveEnCours, _profilImpression: profil }, nomVersion: variante?.nomVersion || 'Originale', profil }], recetteActiveEnCours.nom || 'Recette');
+            ouvrirDocumentImpression([{ recette: { ...recetteActiveEnCours, _profilImpression: profil }, nomVersion: variante?.nomVersion || 'Originale', profil, typeVersion: variante ? 'variante' : 'originale' }], recetteActiveEnCours.nom || 'Recette');
         }
 
         function ouvrirDocumentImpression(versions, titreDocument) {
@@ -4416,7 +4488,7 @@
                 const photo = recette.img ? `<img class="photo" src="${echapperPDF(recette.img)}" alt="${titre}">` : '<div class="photo-placeholder"></div>';
                 const categorie = echapperPDF(recette.categorie || '');
                 const sourceRecette = echapperPDF(recette.source || '');
-                const nomVersion = echapperPDF(element.nomVersion || 'Originale');
+                const nomVersion = echapperPDF(element.typeVersion === 'variante' ? `Variante — ${element.nomVersion || 'Sans nom'}` : 'Recette originale');
                 const notes = recette.notes ? `<section class="notes"><strong>Notes</strong><p>${echapperPDF(recette.notes).replace(/\n/g, '<br>')}</p></section>` : '';
                 const source = sourceRecette ? `<span class="source">| Source : ${sourceRecette}</span>` : '';
                 return `<article class="recipe-page ${index ? 'new-page' : ''}">
