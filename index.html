@@ -3196,7 +3196,8 @@
                 (variante.etapes || []).forEach((etape, i) => { const row = document.createElement('div'); row.className = 'etape-row'; row.innerHTML = `<span class="etape-num">${i+1}</span><textarea placeholder="Étape..."></textarea>`; row.querySelector('textarea').value = etape; steps.appendChild(row); });
                 if (!variante.etapes || !variante.etapes.length) ajouterLigneEtape();
                 imageRecetteActuelle = parent.img || '';
-                fermerDetailRecette(); document.getElementById('recipeFormModal').classList.add('active'); changerVoletForm(1); return;
+                fermerDetailRecette(); document.getElementById('recipeFormModal').classList.add('active');
+            initialiserProtectionModifications(); changerVoletForm(1); return;
             }
             modeCreationVariante = false;
             modeEditionVariante = false;
@@ -3288,6 +3289,7 @@
 
             fermerDetailRecette();
             document.getElementById('recipeFormModal').classList.add('active');
+            initialiserProtectionModifications();
             changerVoletForm(1);
         }
 
@@ -3815,7 +3817,28 @@
             document.getElementById('addChoiceModal').classList.add('active'); 
         }
         function fermerMenuAjout() { document.getElementById('addChoiceModal').classList.remove('active'); }
-        function fermerFormulaireAjout() {
+        let formulaireRecetteModifie = false;
+        function initialiserProtectionModifications() {
+            formulaireRecetteModifie = false;
+        }
+        // Toute saisie ou action qui change le contenu du formulaire est suivie.
+        document.addEventListener('input', function(event) {
+            if (event.target.closest && event.target.closest('#recipeFormModal .fullscreen-body')) formulaireRecetteModifie = true;
+        }, true);
+        document.addEventListener('change', function(event) {
+            if (event.target.closest && event.target.closest('#recipeFormModal .fullscreen-body')) formulaireRecetteModifie = true;
+        }, true);
+        document.addEventListener('click', function(event) {
+            const body = event.target.closest && event.target.closest('#recipeFormModal .fullscreen-body');
+            if (body && event.target.closest('button') && !event.target.closest('.photo-choose-btn')) formulaireRecetteModifie = true;
+        }, true);
+
+        function fermerFormulaireAjout(force = false) {
+            if (!force && formulaireRecetteModifie) {
+                const quitter = confirm('Des modifications ne sont pas enregistrées. Voulez-vous vraiment quitter sans enregistrer ?');
+                if (!quitter) return;
+            }
+            formulaireRecetteModifie = false;
             document.getElementById('recipeFormModal').classList.remove('active');
             modeCreationVariante = false;
             modeEditionVariante = false;
@@ -3853,6 +3876,7 @@
                 document.getElementById('recipeTargetSection').disabled = false;
                 document.getElementById('formModalTitle').textContent = 'Nouvelle Recette';
                 document.getElementById('recipeFormModal').classList.add('active');
+            initialiserProtectionModifications();
                 changerVoletForm(1);
             } else if (type === 'site') {
                 document.getElementById('siteImportModal').classList.add('active');
@@ -3879,6 +3903,7 @@
         function validerImportPhotoPage() {
             fermerModalPhotoImport();
             document.getElementById('recipeFormModal').classList.add('active');
+            initialiserProtectionModifications();
             changerVoletForm(1);
             document.getElementById('recipeTitle').value = "Recette importée par photo";
             document.getElementById('recipeSource').value = "Photo de recette";
@@ -3913,6 +3938,7 @@
             document.getElementById('recipeSource').value = url.href;
             fermerModalSite();
             document.getElementById('recipeFormModal').classList.add('active');
+            initialiserProtectionModifications();
             changerVoletForm(1);
         }
 
@@ -3923,6 +3949,7 @@
             document.getElementById('recipeTitle').value = "Recette importée de vidéo";
             document.getElementById('recipeSource').value = url;
             document.getElementById('recipeFormModal').classList.add('active');
+            initialiserProtectionModifications();
             changerVoletForm(1);
         }
 
@@ -4154,7 +4181,7 @@
                 if (!sauvegarderDatabase()) return;
                 const parent = recetteParenteVariante; const id = idVarianteEnEdition;
                 modeEditionVariante = false; idVarianteEnEdition = null; recetteParenteVariante = null;
-                fermerFormulaireAjout();
+                fermerFormulaireAjout(true);
                 afficherDetailRecette(parent, id);
                 const ongletActif = document.querySelector('.top-menu .menu-item.active');
                 renderCategories(ongletActif && ongletActif.textContent.includes('Profil') ? 'famille' : 'incontournables');
@@ -4188,7 +4215,7 @@
                 recetteParenteVariante = null;
                 document.getElementById('variantFormFields').classList.remove('active');
                 document.getElementById('recipeTargetSection').disabled = false;
-                fermerFormulaireAjout();
+                fermerFormulaireAjout(true);
                 imageRecetteActuelle = '';
                 alert("Variante enregistrée !");
                 afficherDetailRecette(parent, variante.id);
@@ -4244,7 +4271,7 @@
 
                 if (!sauvegarderDatabase()) return;
                 alert("Modifications enregistrées !");
-                fermerFormulaireAjout();
+                fermerFormulaireAjout(true);
                 idRecetteEnEdition = null;
                 recetteActiveEnCours = recetteMiseAJour;
                 recetteParenteAffichee = recetteMiseAJour;
@@ -4279,7 +4306,7 @@
                 }
                 if (!sauvegarderDatabase()) return;
                 alert("Recette enregistrée !");
-                fermerFormulaireAjout();
+                fermerFormulaireAjout(true);
             }
 
             imageRecetteActuelle = "";
