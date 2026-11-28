@@ -1527,10 +1527,10 @@
                     <input type="file" id="recipePhotoFile" accept="image/*" style="display:none;" onchange="chargerApercuPhoto(event)">
                     <button type="button" class="secondary-btn" onclick="document.getElementById('recipePhotoFile').click()">Choisir un fichier</button>
                 </div>
-                <div class="form-group"><label>URL</label><input type="url" id="recipePhotoUrl" oninput="chargerApercuUrl(this.value)"></div>
                 <div class="form-group" style="text-align: center;">
                     <div class="photo-preview" id="photoPreviewContainer">Aucune photo</div>
-                    <button type="button" class="secondary-btn" id="removeRecipePhotoBtn" onclick="supprimerPhotoRecette()">Supprimer la photo</button>
+                    <p id="photoQualityNotice" role="status" style="display:none; color:#b7791f; font-size:0.85rem; margin:8px 0 0; text-align:left;"></p>
+                    <button type="button" class="secondary-btn" id="removeRecipePhotoBtn" onclick="supprimerPhotoRecette()" style="display:none;">Supprimer la photo</button>
                 </div>
             </div>
         </div>
@@ -3062,7 +3062,7 @@
             if (!source.etapes || !source.etapes.length) ajouterLigneEtape();
 
             imageRecetteActuelle = parent.img || '';
-            document.getElementById('photoPreviewContainer').innerHTML = imageRecetteActuelle ? `<img src="${imageRecetteActuelle}" style="width:100%;height:100%;object-fit:cover;">` : 'Aucune photo';
+            afficherApercuPhotoRecette(imageRecetteActuelle);
             fermerDetailRecette();
             const formModal = document.getElementById('recipeFormModal');
             const formBody = formModal.querySelector('.fullscreen-body');
@@ -3247,7 +3247,6 @@
             imageRecetteActuelle = recetteActiveEnCours.img || "";
             photoRecetteModifiee = false;
             document.getElementById('recipePhotoFile').value = "";
-            document.getElementById('recipePhotoUrl').value = /^https?:\/\//i.test(imageRecetteActuelle) ? imageRecetteActuelle : "";
             afficherApercuPhotoRecette(imageRecetteActuelle);
 
             fermerDetailRecette();
@@ -3775,7 +3774,6 @@
             imageRecetteActuelle = "";
             photoRecetteModifiee = false;
             document.getElementById('recipePhotoFile').value = "";
-            document.getElementById('recipePhotoUrl').value = "";
             afficherApercuPhotoRecette("");
             document.getElementById('addChoiceModal').classList.add('active'); 
         }
@@ -3831,6 +3829,7 @@
         function traiterImportPhotoRecette(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
+            afficherAvertissementQualitePhoto(file);
             preparerFichierImage(file, function(imageOptimisee) {
                 imageRecetteActuelle = imageOptimisee;
                 photoRecetteModifiee = true;
@@ -3848,7 +3847,7 @@
             document.getElementById('recipeTitle').value = "Recette importée par photo";
             document.getElementById('recipeSource').value = "Photo de recette";
             if (imageRecetteActuelle) {
-                document.getElementById('photoPreviewContainer').innerHTML = `<img src="${imageRecetteActuelle}" style="width:100%; height:100%; object-fit:cover;">`;
+                afficherApercuPhotoRecette(imageRecetteActuelle);
             }
         }
 
@@ -4011,7 +4010,8 @@
             image.src = source;
             image.style.width = "100%";
             image.style.height = "100%";
-            image.style.objectFit = "cover";
+            image.style.objectFit = "contain";
+            image.style.objectPosition = "center";
             image.onerror = function() {
                 conteneur.textContent = "Impossible de charger cette photo";
             };
@@ -4020,6 +4020,55 @@
 
         function afficherApercuPhotoRecette(source) {
             afficherApercuDans(document.getElementById('photoPreviewContainer'), source, "Aucune photo sélectionnée");
+            const boutonSuppression = document.getElementById('removeRecipePhotoBtn');
+            if (boutonSuppression) boutonSuppression.style.display = source ? 'block' : 'none';
+            const avis = document.getElementById('photoQualityNotice');
+            if (avis && !source) { avis.textContent = ''; avis.style.display = 'none'; }
+        }
+
+        function afficherAvertissementQualitePhoto(file) {
+            const avis = document.getElementById('photoQualityNotice');
+            if (!avis || !file) return;
+            const image = new Image();
+            image.onload = function() {
+                const avertissements = [];
+                const plusGrandCote = Math.max(image.naturalWidth, image.naturalHeight);
+                if (plusGrandCote < 1000) {
+                    avertissements.push(`Résolution limitée (${image.naturalWidth} × ${image.naturalHeight} px) : la photo pourrait paraître floue en grand format.`);
+                }
+                // Indice simple de netteté : un faible niveau de variations locales peut signaler une image douce ou floue.
+                try {
+                    const canvas = document.createElement('canvas');
+                    const largeur = Math.min(160, image.naturalWidth);
+                    const hauteur = Math.max(1, Math.round(image.naturalHeight * largeur / image.naturalWidth));
+                    canvas.width = largeur; canvas.height = hauteur;
+                    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                    if (ctx) {
+                        ctx.drawImage(image, 0, 0, largeur, hauteur);
+                        const data = ctx.getImageData(0, 0, largeur, hauteur).data;
+                        let total = 0, n = 0;
+                        for (let y = 1; y < hauteur - 1; y += 2) {
+                            for (let x = 1; x < largeur - 1; x += 2) {
+                                const i = (y * largeur + x) * 4;
+                                const g = (r,g,b) => 0.299*r + 0.587*g + 0.114*b;
+                                const centre = g(data[i], data[i+1], data[i+2]);
+                                const haut = (y-1)*largeur*4+x*4;
+                                const bas = (y+1)*largeur*4+x*4;
+                                const gauche = i-4, droite = i+4;
+                                const lap = g(data[haut],data[haut+1],data[haut+2]) + g(data[bas],data[bas+1],data[bas+2]) + g(data[gauche],data[gauche+1],data[gauche+2]) + g(data[droite],data[droite+1],data[droite+2]) - 4*centre;
+                                total += lap*lap; n++;
+                            }
+                        }
+                        const indice = n ? total/n : 0;
+                        if (n && indice < 18) avertissements.push('La photo semble manquer de détails : elle pourrait manquer de netteté.');
+                    }
+                } catch (e) { /* L'analyse de netteté est indicative et facultative. */ }
+                avis.textContent = avertissements.length ? avertissements.join(' ') + ' Vous pouvez tout de même conserver cette photo.' : 'Aucun problème de qualité évident détecté. La netteté réelle peut toutefois varier.';
+                avis.style.display = 'block';
+                avis.style.color = avertissements.length ? '#b7791f' : 'var(--text-muted)';
+            };
+            image.onerror = function() { avis.textContent = ''; avis.style.display = 'none'; };
+            image.src = URL.createObjectURL(file);
         }
 
         // Réduit les photos avant de les conserver dans la base locale pour limiter leur poids.
@@ -4065,25 +4114,9 @@
             preparerFichierImage(file, function(imageOptimisee) {
                 imageRecetteActuelle = imageOptimisee;
                 photoRecetteModifiee = true;
-                document.getElementById('recipePhotoUrl').value = "";
-                afficherApercuPhotoRecette(imageOptimisee);
+                    afficherApercuPhotoRecette(imageOptimisee);
             });
             event.target.value = "";
-        }
-
-        function chargerApercuUrl(url) {
-            const champFichier = document.getElementById('recipePhotoFile');
-            if (champFichier) champFichier.value = "";
-            const cleanUrl = (url || "").trim();
-            if (cleanUrl && !/^https?:\/\//i.test(cleanUrl)) {
-                imageRecetteActuelle = "";
-                photoRecetteModifiee = true;
-                afficherApercuPhotoRecette("");
-                return;
-            }
-            imageRecetteActuelle = cleanUrl;
-            photoRecetteModifiee = true;
-            afficherApercuPhotoRecette(cleanUrl);
         }
 
         function supprimerPhotoRecette() {
@@ -4095,7 +4128,6 @@
             imageRecetteActuelle = "";
             photoRecetteModifiee = true;
             document.getElementById('recipePhotoFile').value = "";
-            document.getElementById('recipePhotoUrl').value = "";
             afficherApercuPhotoRecette("");
         }
 
@@ -4263,7 +4295,6 @@
             imageRecetteActuelle = "";
             photoRecetteModifiee = false;
             document.getElementById('recipePhotoFile').value = "";
-            document.getElementById('recipePhotoUrl').value = "";
             afficherApercuPhotoRecette("");
             
             const ongletActif = document.querySelector('.top-menu .menu-item.active');
