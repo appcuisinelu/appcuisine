@@ -3838,6 +3838,13 @@
                 const quitter = confirm('Des modifications ne sont pas enregistrées. Voulez-vous vraiment quitter sans enregistrer ?');
                 if (!quitter) return;
             }
+            // Mémoriser la fiche à réafficher si l'utilisateur abandonne une modification.
+            const ficheAReafficher = idRecetteEnEdition
+                ? (modeEditionVariante && recetteParenteVariante
+                    ? { recette: recetteParenteVariante, varianteId: idVarianteEnEdition }
+                    : { recette: recetteParenteAffichee, varianteId: null })
+                : null;
+
             formulaireRecetteModifie = false;
             document.getElementById('recipeFormModal').classList.remove('active');
             modeCreationVariante = false;
@@ -3847,6 +3854,11 @@
             configurerChampsVariante(false);
             document.getElementById('variantFormFields').classList.remove('active');
             document.getElementById('recipeTargetSection').disabled = false;
+
+            // En quittant une modification, revenir à la fiche de la recette plutôt qu'à l'accueil.
+            if (ficheAReafficher && ficheAReafficher.recette) {
+                afficherDetailRecette(ficheAReafficher.recette, ficheAReafficher.varianteId);
+            }
         }
         function fermerModalSite() { document.getElementById('siteImportModal').classList.remove('active'); }
         function fermerModalPhotoImport() { document.getElementById('photoImportPageModal').classList.remove('active'); }
