@@ -3194,7 +3194,7 @@
             const tailleActuelle = document.documentElement.dataset.tailleTexte || 'normal';
             document.querySelectorAll('[data-font-choice]').forEach(bouton => {
                 const actif = bouton.dataset.fontChoice === tailleActuelle;
-                bouton.classList.toggle('active', actif);
+                bouton.classList.toggle('selected', actif);
                 bouton.setAttribute('aria-pressed', actif ? 'true' : 'false');
             });
         }
@@ -3202,6 +3202,9 @@
         function changerTaillePolice(taille) {
             const tailles = { petit: '14px', normal: '16px', grand: '19px', 'tres-grand': '22px' };
             if (!Object.prototype.hasOwnProperty.call(tailles, taille)) return;
+            // Les tailles de l'interface utilisent principalement rem : modifier
+            // la taille racine HTML permet donc d'appliquer réellement le choix.
+            document.documentElement.style.fontSize = tailles[taille];
             document.documentElement.style.setProperty('--base-font-size', tailles[taille]);
             document.documentElement.dataset.tailleTexte = taille;
             actualiserSelectionTaillePolice();
