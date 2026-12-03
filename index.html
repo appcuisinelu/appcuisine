@@ -1214,10 +1214,19 @@
             display:flex; align-items:center; justify-content:space-between;
             gap:12px; padding:14px 0; border-bottom:1px solid var(--border-color);
         }
-        .cooking-mode-header h2 { color:var(--accent-color); font-size:1.1rem; }
+        .cooking-mode-header h2 { color:var(--accent-color); font-size:1.1rem; flex:1; min-width:0; }
+        .cooking-mode-header-actions { display:flex; align-items:center; gap:8px; flex-shrink:0; }
+        .cooking-mode-pause {
+            display:none; align-items:center; justify-content:center;
+            width:38px; height:38px; border:0; border-radius:50%;
+            background:var(--card-bg); color:var(--text-main); cursor:pointer;
+        }
+        .cooking-mode-pause svg { width:19px; height:19px; fill:currentColor; }
         .cooking-mode-close {
-            border:0; background:transparent; color:var(--text-muted);
-            font-size:1.7rem; cursor:pointer; padding:2px 8px;
+            border:0; background:var(--card-bg); color:var(--text-muted);
+            border-radius:50%; width:38px; height:38px;
+            font-size:1.55rem; line-height:1; cursor:pointer; padding:0;
+            display:flex; align-items:center; justify-content:center;
         }
         .cooking-mode-progress { margin:18px 0 10px; }
         .cooking-mode-progress-label {
@@ -1682,7 +1691,12 @@
     <div class="cooking-mode-modal" id="cookingModeModal" role="dialog" aria-modal="true" aria-label="Mode cuisine">
         <div class="cooking-mode-header">
             <h2 id="cookingModeRecipeTitle">Mode cuisine</h2>
-            <button class="cooking-mode-close" type="button" onclick="fermerModeCuisine()" aria-label="Fermer le mode cuisine">&times;</button>
+            <div class="cooking-mode-header-actions">
+                <button type="button" id="cookingModePauseBtn" class="cooking-mode-pause" onclick="pauserDepuisModeCuisine()" aria-label="Mettre en pause et quitter" title="Pause">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+                </button>
+                <button class="cooking-mode-close" type="button" onclick="fermerModeCuisine()" aria-label="Fermer le mode cuisine">&times;</button>
+            </div>
         </div>
         <div class="cooking-mode-progress">
             <div class="cooking-mode-progress-label">
@@ -1700,7 +1714,6 @@
             <button type="button" class="cooking-mode-prev" id="cookingModePrev" onclick="changerEtapeCuisine(-1)">Précédent</button>
             <button type="button" class="cooking-mode-next" id="cookingModeNext" onclick="changerEtapeCuisine(1)">Suivant</button>
         </div>
-        <button type="button" id="cookingModePauseBtn" class="secondary-btn" style="display:none;margin:0 0 10px;" onclick="pauserDepuisModeCuisine()">Mettre en pause et quitter</button>
     </div>
 
     <!-- MODALE CALCULATEUR -->
@@ -2750,7 +2763,7 @@
             const bouton = document.getElementById('recipePauseNavBtn');
             const boutonCuisine = document.getElementById('cookingModePauseBtn');
             if (bouton) bouton.style.display = termine ? 'flex' : 'none';
-            if (boutonCuisine) boutonCuisine.style.display = termine ? 'block' : 'none';
+            if (boutonCuisine) boutonCuisine.style.display = termine ? 'flex' : 'none';
         }
 
         function capturerProgressionActuelle(modeCuisine = pauseDepuisModeCuisine) {
