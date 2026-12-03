@@ -2763,7 +2763,7 @@
             const bouton = document.getElementById('recipePauseNavBtn');
             const boutonCuisine = document.getElementById('cookingModePauseBtn');
             if (bouton) bouton.style.display = termine ? 'flex' : 'none';
-            if (boutonCuisine) boutonCuisine.style.display = termine ? 'flex' : 'none';
+            if (boutonCuisine) boutonCuisine.style.display = 'flex';
         }
 
         function capturerProgressionActuelle(modeCuisine = pauseDepuisModeCuisine) {
