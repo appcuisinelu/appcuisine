@@ -1267,6 +1267,8 @@
             padding:7px 0; border-top:1px solid var(--border-color);
             font-size:.9rem; line-height:1.4;
         }
+        .cooking-ingredient-toggle { cursor:pointer; }
+        .cooking-mode-ingredients li.checked { color:var(--text-muted); text-decoration:none; }
         .cooking-mode-footer {
             display:flex; gap:10px; padding:12px 0;
             border-top:1px solid var(--border-color);
@@ -3106,6 +3108,30 @@
                 if (quantite !== '' && Number.isFinite(valeur)) quantite = formaterQuantiteAjustee(ingredient, valeur * ratio);
                 const li = document.createElement('li');
                 li.textContent = [quantite, unite, ingredient.nom || ''].filter(Boolean).join(' ');
+                const ficheIngredient = document.querySelectorAll('.recipe-detail-ingredients li')[item.index];
+                if (ficheIngredient) {
+                    li.classList.add('cooking-ingredient-toggle');
+                    li.setAttribute('role', 'button');
+                    li.tabIndex = 0;
+                    const synchroniser = () => {
+                        const utilise = ficheIngredient.classList.contains('checked');
+                        li.classList.toggle('checked', utilise);
+                        li.setAttribute('aria-pressed', String(utilise));
+                    };
+                    const basculer = () => {
+                        ficheIngredient.classList.toggle('checked');
+                        synchroniser();
+                        actualiserVisibiliteBoutonPause();
+                    };
+                    li.addEventListener('click', basculer);
+                    li.addEventListener('keydown', event => {
+                        if (event.key === 'Enter' || event.key === ' ') {
+                            event.preventDefault();
+                            basculer();
+                        }
+                    });
+                    synchroniser();
+                }
                 liste.appendChild(li);
             });
             if (!ingredientsEtape.length) {
